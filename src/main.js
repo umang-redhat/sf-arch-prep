@@ -192,6 +192,7 @@ function shell(crumb, body) {
   return `
     <a class="skip" href="#content">Skip to content</a>
     <div class="shell">
+      <button class="nav-backdrop" type="button" id="nav-backdrop" aria-label="Close menu" hidden></button>
       <aside class="nav" id="nav">
         <a class="brand" href="#/">
           <small>Personal study desk</small>
@@ -574,7 +575,7 @@ function scenarioPage(id) {
           <h1>${escapeHtml(scenario.title)}</h1>
           <div class="row">${tags(scenario.tracks.map((track) => (track === "solution" ? "solution" : "technical")), [["solution", "Solution architect"], ["technical", "Technical architect"]])} ${tags(scenario.skills, SKILLS)}</div>
         </div>
-        <div class="toolbar">
+        <div class="toolbar practice">
           <button class="btn" type="button" id="bookmark" aria-pressed="${record.bookmark ? "true" : "false"}">${record.bookmark ? "Bookmarked" : "Bookmark"}</button>
           <button class="btn primary" type="button" id="reveal-next">Reveal next</button>
           <button class="btn" type="button" id="reveal-all">Reveal all</button>
@@ -683,7 +684,7 @@ function questionPage(id) {
         <p class="meta">${escapeHtml(label(CLUSTERS, question.cluster))} · ${escapeHtml(pillarNames(question.pillars))} · ${question.era === "2026" ? "2026 shift" : "Standing question"}${question.product ? ` · <a href="#/products/${question.product}">${escapeHtml(label(PRODUCTS, question.product))}</a>` : ""}</p>
         <h1>${escapeHtml(question.question)}</h1>
         <div class="row">${tags(question.roles, [["solution", "Solution architect"], ["technical", "Technical architect"]])}</div>
-        <div class="toolbar">
+        <div class="toolbar practice">
           <button class="btn" type="button" id="bookmark" aria-pressed="${record.bookmark ? "true" : "false"}">${record.bookmark ? "Bookmarked" : "Bookmark"}</button>
           <button class="btn primary" type="button" id="reveal-answer">${open ? "Answer visible" : "Reveal answer"}</button>
           <button class="btn" type="button" id="start-timer" data-seconds="180">Start 3:00</button>
@@ -704,7 +705,7 @@ function questionPage(id) {
               </section>`
             : `<div class="hidden-block">Answer hidden. Decide first, then reveal.</div>`
         }
-        <div class="toolbar" style="margin-top:1.2rem">
+        <div class="toolbar marks">
           ${["solid", "shaky", "missed"]
             .map(
               (mark) =>
@@ -771,11 +772,18 @@ function paint() {
 }
 
 function bind() {
-  document.querySelector("#nav-toggle")?.addEventListener("click", () => {
-    const nav = document.querySelector("#nav");
-    const open = nav.classList.toggle("open");
-    document.querySelector("#nav-toggle").setAttribute("aria-expanded", open ? "true" : "false");
-  });
+  const nav = document.querySelector("#nav");
+  const toggle = document.querySelector("#nav-toggle");
+  const backdrop = document.querySelector("#nav-backdrop");
+  const setMenu = (open) => {
+    nav?.classList.toggle("open", open);
+    document.body.classList.toggle("nav-open", open);
+    toggle?.setAttribute("aria-expanded", open ? "true" : "false");
+    if (backdrop) backdrop.hidden = !open;
+  };
+  toggle?.addEventListener("click", () => setMenu(!nav?.classList.contains("open")));
+  backdrop?.addEventListener("click", () => setMenu(false));
+  nav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
   document.querySelectorAll("[data-filter]").forEach((element) => {
     const eventName = element.tagName === "INPUT" ? "input" : "change";
     element.addEventListener(eventName, () => {
