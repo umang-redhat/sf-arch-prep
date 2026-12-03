@@ -181,6 +181,7 @@ function shell(crumb, body) {
   const current = parts[0] || "home";
   const items = [
     ["home", "Home", "#/", ""],
+    ["order", "Prep order", "#/order", ""],
     ["pillars", "Pillars", "#/pillars", ""],
     ["method", "How to answer", "#/method", ""],
     ["cribs", "Decision cribs", "#/cribs", String(content.cribs.length)],
@@ -237,7 +238,8 @@ function homePage() {
         <h1>Prepare the judgment, then the vocabulary.</h1>
         <p class="lede">${escapeHtml(content.framework.lede)}</p>
         <div class="toolbar">
-          ${resume ? `<a class="btn primary" href="${escapeHtml(resume)}">Resume last item</a>` : `<a class="btn primary" href="#/method">Start with how to answer</a>`}
+          ${resume ? `<a class="btn primary" href="${escapeHtml(resume)}">Resume last item</a>` : ""}
+          <a class="btn${resume ? "" : " primary"}" href="#/order">Prep order</a>
           <a class="btn" href="#/products/gtm">SaaS GTM</a>
           <a class="btn" href="#/scenarios">${content.scenarios.length} scenarios</a>
           <a class="btn" href="#/questions">${content.questions.length} questions</a>
@@ -274,6 +276,7 @@ function homePage() {
       </div>
       <section class="panel measure">
         <h2>Study path</h2>
+        <p><a href="#/order">Recommended prep order</a></p>
         <ol class="path">${path}</ol>
       </section>
       <p class="foot-note">${escapeHtml(content.framework.disclaimer)}</p>
@@ -409,6 +412,69 @@ function productPage(id) {
       <h2>Questions in this section</h2>
       <p class="meta"><a href="#/questions?product=${product.id}">Practice these with answers hidden</a> · ${relatedQuestions.length} questions</p>
       <div class="list">${relatedQuestions.map(questionRow).join("")}</div>
+    `,
+  );
+}
+
+function linkRow(href, labelText) {
+  return `<a href="${href}">${escapeHtml(labelText)}</a>`;
+}
+
+function drillsByOrder(orders = []) {
+  return orders
+    .map((order) => content.scenarios.find((scenario) => scenario.order === order))
+    .filter(Boolean);
+}
+
+function groupMarkup(group, { heading = true } = {}) {
+  const links = [...(group.links || [])];
+  for (const id of group.cribs || []) {
+    const crib = content.cribs.find((item) => item.id === id);
+    if (crib) links.push({ href: `#/cribs/${crib.id}`, label: crib.title });
+  }
+  const linkHtml = links.length
+    ? `<div class="order-links">${links.map((link) => linkRow(link.href, link.label)).join("")}</div>`
+    : "";
+  const drills = drillsByOrder([...(group.drills || []), ...(group.capstones || [])]);
+  const drillHtml = drills.length ? `<div class="list">${drills.map(scenarioRow).join("")}</div>` : "";
+  const note = group.note ? `<p class="meta">${escapeHtml(group.note)}</p>` : "";
+  const title = heading && group.label ? `<h3>${escapeHtml(group.label)}</h3>` : "";
+  return `${title}${note}${linkHtml}${drillHtml}`;
+}
+
+function orderPage() {
+  const plan = content.prepOrder;
+  const passes = plan.passes
+    .map((pass, index) => {
+      const tracks = (pass.tracks || [])
+        .map(
+          (track) => `
+            <div class="track">
+              <h3>${escapeHtml(track.title)}</h3>
+              ${track.note ? `<p class="meta">${escapeHtml(track.note)}</p>` : ""}
+              ${groupMarkup({ cribs: track.cribs, drills: track.drills, capstones: track.capstones }, { heading: false })}
+            </div>`,
+        )
+        .join("");
+      return `
+        <section class="panel measure">
+          <h2><span class="n">${index + 1}</span> ${escapeHtml(pass.title)}</h2>
+          <p>${escapeHtml(pass.note)}</p>
+          ${tracks}
+          ${(pass.groups || []).map(groupMarkup).join("")}
+        </section>`;
+    })
+    .join("");
+  return shell(
+    "Prep order",
+    `
+      <div class="measure">
+        <h1>${escapeHtml(plan.title)}</h1>
+        <p class="lede">${escapeHtml(plan.lede)}</p>
+        <p>${escapeHtml(plan.daily)}</p>
+        <p><a class="btn primary" href="#/revisit">Start from Revisit</a></p>
+      </div>
+      ${passes}
     `,
   );
 }
@@ -753,6 +819,7 @@ function paint() {
   let html = homePage();
   if (parts[0] === "pillars" && parts[1]) html = pillarPage(parts[1]);
   else if (parts[0] === "pillars") html = pillarsPage();
+  else if (parts[0] === "order") html = orderPage();
   else if (parts[0] === "method") html = methodPage();
   else if (parts[0] === "cribs" && parts[1]) html = cribPage(parts[1]);
   else if (parts[0] === "cribs") html = cribsPage();

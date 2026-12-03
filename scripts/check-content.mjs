@@ -90,6 +90,26 @@ for (const question of questions) {
 const framework = await readFile(path.join(root, "content/framework.js"), "utf8");
 if (!framework.includes("December 2026")) errors.push("Framework is missing the review date");
 
+const prepOrder = (await import(pathToFileURL(path.join(root, "content/prep-order.js")).href)).default;
+const cribs = (await import(pathToFileURL(path.join(root, "content/cribs.js")).href)).default;
+const cribIds = new Set(cribs.map((crib) => crib.id));
+const scenarioOrders = new Set(scenarios.map((scenario) => scenario.order));
+function checkPrep(node) {
+  for (const id of node.cribs || []) {
+    if (!cribIds.has(id)) errors.push(`Prep order references missing crib ${id}`);
+  }
+  for (const order of [...(node.drills || []), ...(node.capstones || [])]) {
+    if (!scenarioOrders.has(order)) errors.push(`Prep order references missing scenario ${order}`);
+  }
+  for (const link of node.links || []) {
+    const product = link.href?.match(/^#\/products\/([^/?]+)$/);
+    if (product && !productIds.includes(product[1])) errors.push(`Prep order references missing product ${product[1]}`);
+  }
+  for (const child of [...(node.groups || []), ...(node.tracks || []), ...(node.passes || [])]) checkPrep(child);
+}
+if (!prepOrder.passes || prepOrder.passes.length !== 5) errors.push("Prep order should have five passes");
+checkPrep(prepOrder);
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);

@@ -2,6 +2,7 @@ import framework from "../content/framework.js";
 import method from "../content/method.js";
 import cribs from "../content/cribs.js";
 import products from "../content/products.js";
+import prepOrder from "../content/prep-order.js";
 
 const scenarioModules = import.meta.glob("../content/scenarios/*.js", { eager: true });
 const questionModules = import.meta.glob("../content/questions/*.js", { eager: true });
@@ -88,6 +89,7 @@ export const content = {
   method,
   cribs,
   products,
+  prepOrder,
   scenarios,
   questions,
   scenarioById,
